@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'inertia-pwa-';
-const CACHE = `${CACHE_PREFIX}v6`;
+const CACHE = `${CACHE_PREFIX}v7`;
 const BASE = self.registration.scope;
 const CORE_ASSETS = [
   './',
