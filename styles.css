@@ -1541,25 +1541,13 @@ dialog::backdrop {
   }
 }
 
-/* Responsive containment: prevent intrinsic content width from widening the app grid. */
-.app-shell {
-  width: 100%;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-}
-.app-shell > *, .feed-track, .skin-header-inner { min-width: 0; }
-.amz-search-form, .amz-info, .amz-img-box { min-width: 0; }
-.amz-search-btn, .amz-cart { flex-shrink: 0; }
-.amz-card { grid-template-columns: minmax(0, 35%) minmax(0, 1fr); }
-.amz-img-box img { max-width: 100%; }
-.amz-title { overflow-wrap: anywhere; }
-.amz-price-row, .amz-rating-row { flex-wrap: wrap; }
-.gg-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.gg-list.is-single-col { grid-template-columns: minmax(0, 1fr); }
-.gg-card, .wk-search-form { min-width: 0; }
-
-/* Preserve the narrow-screen fix and collection controls. */
-.amz-search-input,.gg-search-input,.wk-search-input{font-size:16px;}
-.safari-aa{touch-action:manipulation;min-width:30px;}
+/* Mobile overflow containment (preserves the original card dimensions). */
+.app-shell {width:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;}
+.app-shell > *, .feed-track, .skin-header-inner, .amz-search-form, .amz-info, .gg-card, .wk-search-form {min-width:0;}
+.amz-card {grid-template-columns:132px minmax(0,1fr);}
+.amz-search-btn,.amz-cart {flex-shrink:0;}
+.amz-title {overflow-wrap:anywhere;}
+.gg-list {grid-template-columns:repeat(2,minmax(0,1fr));}
+.gg-list.is-single-col {grid-template-columns:minmax(0,1fr);}
+.safari-aa {touch-action:manipulation;}
 #collection-file,#collection-select,#collection-json{display:block;max-width:100%;width:100%;margin:8px 0 12px;font-size:14px;}
-@media(max-width:350px){.amz-top-row{gap:6px;padding-inline:8px;}.amz-logo{font-size:1rem;}.amz-search-btn{width:36px;}.wk-header{gap:6px;padding-inline:10px;}.wk-wordmark{font-size:1rem;}}
