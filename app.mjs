@@ -41,6 +41,7 @@ let shoppingPacks = new Map();
 let packLoadComplete = false;
 let searchSerial = 0;
 let searchSource = '';
+let catalogSort = 'featured';
 function queryKey(q) { return String(q || '').trim().toLowerCase().replace(/\s+/g,' '); }
 function packDB() { return new Promise((resolve,reject)=>{const req=indexedDB.open('inertia-market-packs',1);req.onupgradeneeded=()=>req.result.createObjectStore('packs',{keyPath:'key'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(new Error('Storage unavailable'));}); }
 async function loadPacks(){try { const db=await packDB();const records=await new Promise((resolve,reject)=>{const req=db.transaction('packs').objectStore('packs').getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});db.close();shoppingPacks=new Map(records.map(p=>[p.key,p])); }catch{}finally{packLoadComplete=true;}}
@@ -208,6 +209,11 @@ function renderChannel(channelId, resetScroll = true) {
   applyTheme();
 
   currentItems = liveSearchItems ?? getChannelItems(channel.id, feedOverrides);
+  if(channel.id==='amazon' && catalogSort!=='featured') {
+    const key=catalogSort==='rating'?'rating':'price';
+    const dir=catalogSort==='low'?1:-1;
+    currentItems=[...currentItems].sort((a,b)=>{const av=Number.isFinite(a[key]),bv=Number.isFinite(b[key]);return av&&bv?dir*(a[key]-b[key]):av?-1:bv?1:0;});
+  }
   if (!currentItems.some(item => item.id === session.config.targetItemId)) {
     const fallback = currentItems[Math.min(12, currentItems.length - 1)]?.id ?? currentItems[0]?.id;
     if (fallback) {
@@ -240,7 +246,7 @@ function renderSkinHeader(channelId) {
     skinHeaderInner.innerHTML = `
       <div class="amz-header">
         <div class="amz-top-row">
-          <div class="amz-logo">Market</div>
+          <div class="amz-logo">Market</div><span class="amz-header-caption">Product search</span>
           <form id="skin-search-form" class="amz-search-form">
             <input id="skin-search-input" class="amz-search-input" type="search" value="${escapeAttr(liveSearchQuery)}" placeholder="Search products">
             <button class="amz-search-btn" type="submit" aria-label="Search products">
@@ -248,9 +254,11 @@ function renderSkinHeader(channelId) {
             </button>
           </form>
         </div>
+        <div class="amz-results-note"><div><strong>${escapeHtml(liveSearchQuery || 'Results')}</strong><small>${currentItems.length} products · ${escapeHtml(searchSource || 'Curated examples')}</small></div><select id="catalog-sort" class="amz-sort" aria-label="Sort products"><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="rating">Top rated</option></select></div>
       </div>
     `;
     bindSkinSearchForm('amazon');
+    const sort=$('catalog-sort');sort.value=catalogSort;sort.addEventListener('change',()=>{if(session.status==='armed'){sort.value=catalogSort;return;}catalogSort=sort.value;renderChannel('amazon',true);});
     return;
   }
 
@@ -262,10 +270,11 @@ function renderSkinHeader(channelId) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           <input id="skin-search-input" class="gg-search-input" type="search" value="${escapeAttr(liveSearchQuery || 'world landmarks & photography')}" placeholder="Search images">
         </form>
-        <div class="gg-tabs"><span class="gg-tab is-active">Images</span></div>
+        <div class="gg-tabs"><button type="button" class="gg-tab ${Number(session.config.googleColumns)!==1?'is-active':''}" id="images-grid" aria-pressed="${Number(session.config.googleColumns)!==1}">Images</button><button type="button" class="gg-tab ${Number(session.config.googleColumns)===1?'is-active':''}" id="images-list" aria-pressed="${Number(session.config.googleColumns)===1}">Large previews</button></div>
       </div>
     `;
     bindSkinSearchForm('google');
+    for(const [id,cols] of [['images-grid',2],['images-list',1]]) $(id).addEventListener('click',()=>{if(session.status==='armed')return;session.updateConfig({googleColumns:cols});renderChannel('google',true);});
     return;
   }
 
@@ -273,7 +282,6 @@ function renderSkinHeader(channelId) {
   skinHeaderInner.innerHTML = `
     <div class="wk-header">
       <div class="wk-left">
-        <span aria-hidden="true">☰</span>
         <span class="wk-wordmark">Encyclopedia</span>
       </div>
       <form id="skin-search-form" class="wk-search-form">
@@ -290,7 +298,7 @@ function renderSkinBody(channelId) {
 
   if (channelId === 'amazon') {
     feedList.className = 'amz-list';
-    feedTopBlock.innerHTML = `<div class="amz-results-note"><strong>${escapeHtml(liveSearchQuery || "Featured products")}</strong><div>${currentItems.length} results · ${escapeHtml(searchSource || "Curated examples")}</div></div>`;
+    feedTopBlock.innerHTML = "";
     feedEndText.textContent = 'End of featured results';
   } else if (channelId === 'google') {
     const cols = Number(session.config.googleColumns) === 1 ? 1 : 2;
@@ -301,11 +309,8 @@ function renderSkinBody(channelId) {
     feedTopBlock.innerHTML = `
       <div class="wk-article-head">
         <h1 class="wk-article-title">${escapeHtml(liveSearchQuery ? `Results: ${liveSearchQuery}` : 'Notable World Landmarks')}</h1>
-        <div class="wk-article-tabs">
-          <span class="is-active">Article</span>
-          <span>Talk</span>
-        </div>
-        <p class="wk-lead">Explore selected topics and reference articles.</p>
+        <div class="wk-article-tabs"><span class="is-active">Reference articles</span><span>${currentItems.length} entries</span></div>
+        <p class="wk-lead">${liveSearchQuery ? 'Reference results and summaries from Wikipedia.' : 'A selection of notable landmarks, historic sites, and natural wonders from around the world.'}</p>
       </div>
     `;
     feedEndText.textContent = 'End of reference articles';
@@ -321,29 +326,39 @@ function renderSkinBody(channelId) {
     if (channelId === 'amazon') {
       el.className = `feed-card amz-card${editClass}`;
       const imgSrc=item.customImage || item.image;
-      const price=typeof item.price==='number'&&Number.isFinite(item.price)?'$'+item.price.toFixed(2):'';
+      const price=typeof item.price==='number'&&Number.isFinite(item.price)?item.price.toFixed(2):'';
+      const [whole,cents]=price.split('.');
       const rating=typeof item.rating==='number'&&Number.isFinite(item.rating)?item.rating.toFixed(1):'';
-      el.innerHTML=`<div class="amz-img-box">${imgSrc?`<img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(item.title)}" loading="eager" decoding="async">`:'<span>No photo</span>'}</div><div class="amz-info">${item.subtitle?`<div class="amz-bought">${escapeHtml(item.subtitle)}</div>`:''}<h2 class="amz-title">${escapeHtml(item.title)}</h2>${rating?`<div class="amz-rating-row"><span class="amz-stars">★ ${rating}</span>${typeof item.reviews==='number'?`<span class="amz-reviews">(${item.reviews.toLocaleString()})</span>`:''}</div>`:''}${price?`<div class="amz-price-row"><span class="amz-price">${price}</span></div>`:''}</div>`;
+      const filled=rating?Math.round(clamp(Number(rating),0,5)):0;
+      const stars='★'.repeat(filled)+'☆'.repeat(5-filled);
+      el.innerHTML=`
+        <div class="amz-img-box">${imgSrc?`<img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(item.title)}" loading="eager" decoding="async">`:'<span>No photo</span>'}</div>
+        <div class="amz-info">
+          ${item.subtitle?`<div class="amz-bought">${escapeHtml(item.subtitle)}</div>`:''}
+          <h2 class="amz-title">${escapeHtml(item.title)}</h2>
+          ${rating?`<div class="amz-rating-row"><span class="amz-rating-value">${rating}</span><span class="amz-stars" aria-label="${rating} out of 5">${stars}</span>${typeof item.reviews==='number'?`<span class="amz-reviews">(${item.reviews.toLocaleString()})</span>`:''}</div>`:''}
+          ${price?`<div class="amz-price-row"><span class="amz-price" aria-label="USD ${price}"><span class="amz-price-sym">$</span><span class="amz-price-whole">${whole}</span><span class="amz-price-cents">${cents}</span></span></div>`:''}
+        </div>`;
     } else if (channelId === 'google') {
       el.className = `feed-card gg-card${editClass}`;
       const imgSrc = item.customImage || item.image || './assets/wiki-2.jpg';
       el.innerHTML = `
         <img class="gg-thumb" src="${escapeAttr(imgSrc)}" alt="${escapeAttr(item.title)}" loading="eager" decoding="async">
-        <div class="gg-source">${escapeHtml(item.subtitle || 'images.google.com')}</div>
         <h2 class="gg-title">${escapeHtml(item.title)}</h2>
+        <div class="gg-source">${escapeHtml(item.subtitle || 'Image collection')}</div>
       `;
     } else {
       el.className = `feed-card wk-section${editClass}`;
       const imgSrc = item.customImage || item.image;
       el.innerHTML = `
-        <h2 class="wk-sec-heading">${index + 1}. ${escapeHtml(item.title)}</h2>
+        <h2 class="wk-sec-heading">${escapeHtml(item.title)}</h2>
+        <p class="wk-para">${escapeHtml(item.caption || '')}</p>
         ${imgSrc ? `
           <figure class="wk-thumb-box">
             <img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(item.title)}" loading="eager" decoding="async">
             <figcaption class="wk-thumb-cap">${escapeHtml(item.subtitle || item.title)}</figcaption>
           </figure>
         ` : ''}
-        <p class="wk-para">${escapeHtml(item.caption || '')}</p>
       `;
     }
 
