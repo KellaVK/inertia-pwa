@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'inertia-pwa-';
-const CACHE = `${CACHE_PREFIX}v4`;
+const CACHE = `${CACHE_PREFIX}v5`;
 const BASE = self.registration.scope;
 const CORE_ASSETS = [
   './',
@@ -15,7 +15,6 @@ const CORE_ASSETS = [
 
 const MEDIA_ASSETS = [
   ...Array.from({ length: 18 }, (_, i) => `assets/amz-${i + 1}.webp`),
-  ...Array.from({ length: 18 }, (_, i) => `assets/nflx-${i + 1}.jpg`),
   ...Array.from({ length: 16 }, (_, i) => `assets/wiki-${i + 1}.jpg`),
   'assets/photo-1.jpg',
   'assets/photo-2.jpg',
