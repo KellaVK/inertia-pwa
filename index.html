@@ -13,8 +13,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=2">
-  <script src="./app.mjs?v=3" type="module"></script>
+  <link rel="stylesheet" href="./styles.css?v=5">
+  <script src="./app.mjs?v=5" type="module"></script>
 </head>
 <body>
   <div id="app-shell" class="app-shell" data-channel="amazon" data-shell="safari">
@@ -81,41 +81,6 @@
           </button>
         </nav>
       </div>
-
-      <!-- Native iOS Instagram Tab Bar -->
-      <nav id="ig-tab-bar" class="native-tab-bar ig-tab-bar" aria-label="Instagram" hidden>
-        <button class="native-tab-btn" type="button" data-ig-tab="home" aria-label="Home">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
-        </button>
-        <button class="native-tab-btn" type="button" data-ig-tab="search" aria-label="Search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        </button>
-        <button class="native-tab-btn" type="button" data-ig-tab="create" aria-label="Create">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
-        </button>
-        <button class="native-tab-btn" type="button" data-ig-tab="reels" aria-label="Reels">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M10 9.5l5 2.5-5 2.5v-5Z" fill="currentColor"/><path d="M3 8.5h18" stroke="currentColor" stroke-width="1.6"/></svg>
-        </button>
-        <button id="ig-profile-tab" class="native-tab-btn is-active" type="button" data-ig-tab="profile" aria-label="Profile">
-          <span class="ig-tab-avatar"><img src="./assets/wiki-2.jpg" alt="" aria-hidden="true"></span>
-        </button>
-      </nav>
-
-      <!-- Native iOS Netflix Tab Bar -->
-      <nav id="netflix-tab-bar" class="native-tab-bar netflix-tab-bar" aria-label="Netflix" hidden>
-        <button class="native-tab-btn is-active" type="button" data-nf-tab="home">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5Z" fill="currentColor"/></svg>
-          <span>Home</span>
-        </button>
-        <button class="native-tab-btn" type="button" data-nf-tab="newhot">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M10 9l5 3-5 3V9Z" fill="currentColor"/></svg>
-          <span>New &amp; Hot</span>
-        </button>
-        <button id="netflix-profile-tab" class="native-tab-btn" type="button" data-nf-tab="my">
-          <span class="nf-avatar-mini" aria-hidden="true">:)</span>
-          <span>My Netflix</span>
-        </button>
-      </nav>
     </footer>
   </div>
 
@@ -154,10 +119,9 @@
       <div class="remote-target-box">
         <label for="remote-channel-select">App / Website</label>
         <select id="remote-channel-select">
-          <option value="amazon">Amazon</option>
-          <option value="netflix">Netflix</option>
-          <option value="google">Google Images</option>
-          <option value="wikipedia">Wikipedia</option>
+          <option value="amazon">Market</option>
+          <option value="google">Image Finder</option>
+          <option value="wikipedia">Encyclopedia</option>
         </select>
         <label for="remote-target-select">Target Item</label>
         <select id="remote-target-select"></select>
@@ -227,9 +191,8 @@
             <label for="setup-channel">App / Website Skin</label>
             <select id="setup-channel">
               <option value="amazon">Amazon (amazon.com)</option>
-              <option value="netflix">Netflix</option>
-              <option value="google">Google Images</option>
-              <option value="wikipedia">Wikipedia</option>
+              <option value="google">Image Finder</option>
+              <option value="wikipedia">Encyclopedia</option>
             </select>
           </div>
           <div class="field-row">
@@ -267,7 +230,7 @@
         </div>
 
         <div class="field-row">
-          <label for="setup-theme">Instagram Theme</label>
+          <label for="setup-theme">Theme</label>
           <select id="setup-theme">
             <option value="auto">Auto (Match iPhone)</option>
             <option value="light">Light</option>
@@ -352,7 +315,7 @@
         </div>
 
         <div class="hint-box">
-          <strong>Setup Access:</strong> Long-press the bottom Safari URL pill, Bookmarks icon, Instagram username/profile tab, or Netflix <code>N</code>/My Netflix tab — or press <code>Option+M</code> / <code>Alt+M</code>.
+          <strong>Setup Access:</strong> Hold the address bar or bookmarks icon. Triple-tap the left address control to quick-arm.
         </div>
       </section>
 
@@ -363,7 +326,7 @@
         </div>
 
         <form id="item-editor-form" class="editor-form">
-          <h2>Edit Selected Target (<span id="editor-item-id">ig-10</span>)</h2>
+          <h2>Edit Selected Target (<span id="editor-item-id">amz-13</span>)</h2>
           <div class="field-row">
             <label for="edit-title">Title / Name / Headline</label>
             <input id="edit-title" type="text" required>
