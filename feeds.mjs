@@ -6,22 +6,22 @@
 export const CHANNELS = Object.freeze([
   {
     id: 'amazon',
-    label: 'Market',
-    domain: 'Market · Browse',
+    label: 'Amazon',
+    domain: 'amazon.com',
     defaultShell: 'safari',
     themeLock: 'light',
   },
   {
     id: 'google',
-    label: 'Image Finder',
-    domain: 'Image Finder · Results',
+    label: 'Google Images',
+    domain: 'google.com',
     defaultShell: 'safari',
     themeLock: 'light',
   },
   {
     id: 'wikipedia',
-    label: 'Encyclopedia',
-    domain: 'Encyclopedia · Index',
+    label: 'Wikipedia',
+    domain: 'en.wikipedia.org',
     defaultShell: 'safari',
     themeLock: 'light',
   },
