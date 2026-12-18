@@ -1,36 +1,34 @@
 # Inertia PWA
 
-An offline-capable progressive web app for kinetic-scroll magic routines, with mobile browsing experiences and a performer-only setup console.
+An original browser-based performance prop built around controlled kinetic scrolling. Install from GitHub Pages using Add to Home Screen on iPhone.
 
-## Skins & Shell Modes
+## Feeds
 
-- **Amazon** (`amazon.com` in iOS Safari) — Product search listings with real product photography, Prime badges, ratings, and live search when online.
-- **Netflix** (Native iOS App or Safari) — Dark browse feed with real series posters and live search when online.
-- **Google Images** (`google.com` in iOS Safari) — 2-column image search grid (or 1-column toggle) with live Wikipedia/Wikimedia image search when online.
-- **Wikipedia** (`en.wikipedia.org` in iOS Safari) — Mobile article sections with real thumbnail boxes and live Wikipedia search when online.
+- **Market**: curated shopping examples, optional online demo product search, and user-imported shopping collections.
+- **Image Finder**: two-column or single-column visual feed, with optional Wikipedia image search (up to 50 results when available).
+- **Encyclopedia**: reference article-style entries, with optional Wikipedia search.
 
-In **iOS Safari** mode, the floating bottom URL pill and 5-icon Safari toolbar collapse smoothly as you scroll down and re-expand on scroll up. Tapping the bottom-right **Tabs** icon opens an iOS Safari Tab Switcher.
+## Performer setup
 
-## Performer Setup
+Hold the address bar or bookmarks icon to open setup (desktop: Alt+M). Choose the feed, target and trigger. Tap **Arm & Return**. For discreet arming, triple-tap the left-hand AA control in the address bar within one second; desktop: Alt+A. No setup panel opens. Haptic feedback is optional and browser-dependent. A prepared target must exist in the active feed. Use Advanced settings → Test force to rehearse.
 
-1. Open **Inertia Setup** discreetly:
-   - In **iOS Safari** mode: long-press (`~0.8s`) the bottom URL pill or Bookmarks icon.
-   - In **Netflix** mode: long-press `N Browse` at the top or **My Netflix** at the bottom-right.
-   - On desktop/keyboard: press **Option+M** (`Alt+M`).
-2. Select the **Feed** and searchable **Target**. The selected item is stored by ID and resolved from the current layout.
-3. Use the **Triggers** tab to select a trigger. Tap **Arm & Return** when ready.
-4. Expand **Saved routines** to manage presets or **Advanced settings** for scroll feel, diagnostics, test force and mode-specific options.
+## Offline shopping collections
 
-## Feed lengths
+Open Setup → Force → Shopping collections. Import a JSON file or paste JSON and save. Each collection has a query and 1–50 items. Example:
 
-The bundled offline catalog has 18 shopping items, 18 streaming titles, 18 image results, and 16 encyclopedia entries. Online search can request up to 60 products, 40 streaming results, or 50 encyclopedia/image results (availability and image coverage vary).
-
-Instagram is retired from active mode selection; earlier routine data is retained, and existing devices using that mode fall back to the shopping feed.
-
-## Run Locally
-
-```sh
-python3 -m http.server 8766
+```json
+{
+  "query": "example watches",
+  "items": [
+    {"title":"Sample watch", "subtitle":"Example brand", "price":49.95,"rating":4.2,"reviews":18,"caption":"Example description","image":"https://example.com/watch.jpg"}
+  ]
+}
 ```
 
-Then open `http://localhost:8766/`.
+Only the query and item titles are required. Include product data and photos you have permission to store. Prices, ratings and reviews are optional and never required for forcing. For offline photos, supply data:image/jpeg;base64,... (or PNG, WebP, GIF); external HTTPS image URLs require network access unless otherwise cached. Files up to 40 MB are accepted, subject to device storage quota. Collections are stored in IndexedDB on this browser/device, not synced to another phone. Search the exact query (case-insensitive, normalized spacing) or select its saved collection, then choose any target. A saved target can be restored when its collection is on the device. Re-import the same collection on other devices before sharing a routine.
+
+The online product fallback uses DummyJSON demo data, not Amazon's catalog. Third-party feeds are not affiliated with their sources. Offline installation caches the built-in assets; reconnect on first visit/updates. Instagram and Netflix were retired from active modes, source feeds, UI navigation and bundled media. Former routine configurations fall back to Market.
+
+## Local development
+
+Serve the repository via a local HTTP server, open the page in Chrome, and use responsive viewport testing at common iPhone widths. The force engine is in inertia-engine.mjs, built-in data in feeds.mjs, app state and input in app.mjs. The service worker manages the bundled offline cache.
