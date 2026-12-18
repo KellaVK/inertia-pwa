@@ -5,8 +5,8 @@
  */
 
 export const DEFAULT_CONFIG = Object.freeze({
-  channel: 'instagram',
-  targetItemId: 'ig-10',
+  channel: 'amazon',
+  targetItemId: 'amz-13',
   shellMode: 'auto', // 'auto' | 'safari' | 'native'
   googleColumns: 2, // 1 | 2
   triggerType: 'swipe-count', // 'swipe-count' | 'scroll-top' | 'motion-flip' | 'corner-tap' | 'timed' | 'remote'
