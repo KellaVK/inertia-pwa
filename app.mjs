@@ -17,8 +17,7 @@ import {
   sampleTrajectory,
 } from './inertia-engine.mjs';
 
-// Retain the retired feed data for backwards compatibility, but do not offer it as a routine.
-const CHANNELS = ALL_CHANNELS.filter(channel => channel.id !== 'instagram');
+const CHANNELS = ALL_CHANNELS.filter(channel => ['amazon', 'google', 'wikipedia'].includes(channel.id));
 const CONFIG_KEY = 'inertia-config-v2';
 const ROUTINES_KEY = 'inertia-routines-v2';
 
@@ -27,7 +26,7 @@ const $ = id => document.getElementById(id);
 const urlParams = new URLSearchParams(window.location.search);
 const isRemoteMode = urlParams.has('remote');
 const rawMomentumToken = urlParams.get('m');
-const momentumToken = rawMomentumToken && decodeMomentumPayload(rawMomentumToken)?.channel !== 'instagram'
+const momentumToken = rawMomentumToken && CHANNELS.some(channel => channel.id === decodeMomentumPayload(rawMomentumToken)?.channel)
   ? rawMomentumToken : null;
 
 const session = new InertiaSession(loadInitialConfig());
@@ -38,7 +37,17 @@ let inlineEditMode = false;
 let currentItems = [];
 let liveSearchItems = null;
 let liveSearchQuery = '';
-let netflixSearchOpen = false;
+let shoppingPacks = new Map();
+let packLoadComplete = false;
+let searchSerial = 0;
+let searchSource = '';
+function queryKey(q) { return String(q || '').trim().toLowerCase().replace(/\s+/g,' '); }
+function packDB() { return new Promise((resolve,reject)=>{const req=indexedDB.open('inertia-market-packs',1);req.onupgradeneeded=()=>req.result.createObjectStore('packs',{keyPath:'key'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(new Error('Storage unavailable'));}); }
+async function loadPacks(){try { const db=await packDB();const records=await new Promise((resolve,reject)=>{const req=db.transaction('packs').objectStore('packs').getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});db.close();shoppingPacks=new Map(records.map(p=>[p.key,p])); }catch{}finally{packLoadComplete=true;}}
+function restorePack(){if(session.config.channel!=='amazon')return;const p=[...shoppingPacks.values()].find(p=>p.items.some(i=>i.id===session.config.targetItemId));if(p){liveSearchItems=p.items;liveSearchQuery=p.query;searchSource='Saved collection';}}
+function usePack(p){session.disarm();searchSerial++;session.updateConfig({channel:'amazon',targetItemId:p.items[Math.min(12,p.items.length-1)].id});liveSearchItems=p.items;liveSearchQuery=p.query;searchSource='Saved collection';renderChannel('amazon',true);}
+async function importPack(raw){const query=typeof raw?.query==='string'?raw.query.trim().slice(0,120):'';const key=queryKey(query);if(!key||!Array.isArray(raw.items)||raw.items.length<1||raw.items.length>50)throw Error('Provide a query and 1–50 items.');const num=(v,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=max?v:undefined;const items=raw.items.map((i,n)=>{if(typeof i?.title!=='string'||!i.title.trim())throw Error('Every item needs a title.');return {id:'pack-'+encodeURIComponent(key)+'-'+(n+1),title:i.title.trim().slice(0,250),subtitle:String(i.subtitle||'').slice(0,100),caption:String(i.caption||'').slice(0,2000),image:typeof i.image==='string'&&/^(https:\/\/|data:image\/(jpeg|png|webp|gif);base64,)/i.test(i.image)?i.image:'',price:num(i.price,1e7),rating:num(i.rating,5),reviews:num(i.reviews,1e9)};});const p={key,query,items};const db=await packDB();try{await new Promise((resolve,reject)=>{const tx=db.transaction('packs','readwrite');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);tx.objectStore('packs').put(p);});}finally{db.close();}shoppingPacks.set(key,p);return p;}
+
 
 // Scroll state
 let scrollY = 0;
@@ -83,8 +92,6 @@ const feedTopBlock = $('feed-top-block');
 const feedList = $('feed-list');
 const feedEndText = $('feed-end-text');
 const safariChrome = $('safari-chrome');
-const igTabBar = $('ig-tab-bar');
-const netflixTabBar = $('netflix-tab-bar');
 const urlPill = $('url-pill');
 const urlLabel = $('url-label');
 const peekDot = $('peek-dot');
@@ -148,14 +155,7 @@ function writeSavedRoutines() {
   }
 }
 
-function resolveShellType(channelId) {
-  if (session.config.shellMode === 'safari') return 'safari';
-  if (session.config.shellMode === 'native') {
-    return channelId === 'netflix' || channelId === 'instagram' ? 'native' : 'safari';
-  }
-  const ch = CHANNELS.find(c => c.id === channelId) ?? CHANNELS[0];
-  return ch.defaultShell;
-}
+function resolveShellType() { return 'safari'; }
 
 function applyTheme() {
   document.documentElement.dataset.theme = session.config.theme || 'auto';
@@ -163,7 +163,7 @@ function applyTheme() {
   const shell = resolveShellType(ch.id);
   appShell.dataset.channel = ch.id;
   appShell.dataset.shell = shell;
-  document.title = shell === 'safari' ? `${ch.label} — Safari` : ch.label;
+  document.title = ({amazon:'Market',google:'Image Finder',wikipedia:'Encyclopedia'})[ch.id];
 }
 
 function showGlobalToast(message) {
@@ -200,9 +200,10 @@ function renderChannel(channelId, resetScroll = true) {
   const channel = CHANNELS.find(c => c.id === channelId) ?? CHANNELS[0];
   if (session.config.channel !== channel.id) {
     liveSearchItems = null;
-    liveSearchQuery = '';
+    liveSearchQuery = ''; searchSource=''; searchSerial++;
   }
   session.updateConfig({ channel: channel.id });
+  if (!liveSearchItems) restorePack();
   saveConfig();
   applyTheme();
 
@@ -215,12 +216,10 @@ function renderChannel(channelId, resetScroll = true) {
     }
   }
 
-  urlLabel.textContent = channel.domain;
+  urlLabel.textContent = ({amazon:'Market · Browse',google:'Image Finder · Results',wikipedia:'Encyclopedia · Index'})[channel.id];
   const shell = resolveShellType(channel.id);
 
   safariChrome.hidden = shell !== 'safari';
-  igTabBar.hidden = !(shell === 'native' && channel.id === 'instagram');
-  netflixTabBar.hidden = !(shell === 'native' && channel.id === 'netflix');
 
   renderSkinHeader(channel.id);
   renderSkinBody(channel.id);
@@ -237,56 +236,17 @@ function renderChannel(channelId, resetScroll = true) {
 }
 
 function renderSkinHeader(channelId) {
-  if (channelId === 'instagram') {
-    skinHeaderInner.innerHTML = `
-      <div class="ig-topbar">
-        <div id="ig-header-trigger" class="ig-top-left" role="button" tabindex="0" aria-label="atlas.journal">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span class="ig-handle">
-            atlas.journal
-            <svg class="ig-verified" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M8.5 12.2l2.3 2.3 4.8-5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-        </div>
-        <div class="ig-top-actions">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 17H5l1.4-1.4A2 2 0 0 0 7 14.2V11a5 5 0 0 1 10 0v3.2a2 2 0 0 0 .6 1.4L19 17h-4Zm-5 0a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg>
-        </div>
-      </div>
-    `;
-    attachLongPress($('ig-header-trigger'), () => openSetupDialog());
-    return;
-  }
-
   if (channelId === 'amazon') {
     skinHeaderInner.innerHTML = `
       <div class="amz-header">
         <div class="amz-top-row">
-          <div class="amz-logo" aria-label="amazon">
-            <span>amazon</span>
-            <svg class="amz-smile" viewBox="0 0 60 12" aria-hidden="true">
-              <path d="M4 3 Q29 12 52 3" fill="none" stroke="#ff9900" stroke-width="2.3" stroke-linecap="round"/>
-              <path d="M48 1.5 L53.5 3 L50.5 7.5" fill="none" stroke="#ff9900" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </div>
+          <div class="amz-logo">Market</div>
           <form id="skin-search-form" class="amz-search-form">
-            <input id="skin-search-input" class="amz-search-input" type="search" value="${escapeAttr(liveSearchQuery)}" placeholder="Search Amazon">
-            <button class="amz-search-btn" type="submit" aria-label="Search Amazon">
+            <input id="skin-search-input" class="amz-search-input" type="search" value="${escapeAttr(liveSearchQuery)}" placeholder="Search products">
+            <button class="amz-search-btn" type="submit" aria-label="Search products">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
             </button>
           </form>
-          <div class="amz-cart" aria-label="Cart">
-            <span class="amz-cart-badge">2</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 10.5h10.8L20.5 7H7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.5" fill="currentColor"/><circle cx="17" cy="19" r="1.5" fill="currentColor"/></svg>
-          </div>
-        </div>
-        <div class="amz-deliver-row">
-          <span>Deliver to New York 10001 ▾</span>
-        </div>
-        <div class="amz-filters">
-          <span class="amz-chip is-prime">✓ prime</span>
-          <span class="amz-chip">Get It by Tomorrow</span>
-          <span class="amz-chip">4 Stars &amp; Up</span>
-          <span class="amz-chip">Best Seller</span>
         </div>
       </div>
     `;
@@ -294,62 +254,15 @@ function renderSkinHeader(channelId) {
     return;
   }
 
-  if (channelId === 'netflix') {
-    skinHeaderInner.innerHTML = `
-      <div class="nf-topbar">
-        <div class="nf-top-row">
-          <div id="nf-header-trigger" class="nf-brand-wrap" role="button" tabindex="0">
-            <span class="nf-n-logo">N</span>
-            <span class="nf-title">Browse</span>
-          </div>
-          <div class="nf-top-icons">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16.5A4.5 4.5 0 0 1 6.5 21M2 12a9 9 0 0 1 9 9M2 7.5A13.5 13.5 0 0 1 15.5 21M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-            <button id="nf-toggle-search" class="nf-search-btn" type="button" aria-label="Search Netflix">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            </button>
-            <span class="nf-avatar-mini" aria-hidden="true">:)</span>
-          </div>
-        </div>
-        <div class="nf-chips">
-          <span class="nf-chip">TV Shows</span>
-          <span class="nf-chip">Movies</span>
-          <span class="nf-chip">Top 10</span>
-        </div>
-        <form id="skin-search-form" class="nf-search-bar" ${netflixSearchOpen ? '' : 'hidden'}>
-          <input id="skin-search-input" type="search" value="${escapeAttr(liveSearchQuery)}" placeholder="Search titles, genres…">
-        </form>
-      </div>
-    `;
-    attachLongPress($('nf-header-trigger'), () => openSetupDialog());
-    $('nf-toggle-search').addEventListener('click', () => {
-      netflixSearchOpen = !netflixSearchOpen;
-      $('skin-search-form').hidden = !netflixSearchOpen;
-      if (netflixSearchOpen) $('skin-search-input').focus();
-      recalculateLayout();
-    });
-    bindSkinSearchForm('netflix');
-    return;
-  }
-
   if (channelId === 'google') {
     skinHeaderInner.innerHTML = `
       <div class="gg-header">
-        <div class="gg-logo-row" aria-label="Google">
-          <span class="gg-wordmark">
-            <span style="color:#4285F4">G</span><span style="color:#EA4335">o</span><span style="color:#FBBC05">o</span><span style="color:#4285F4">g</span><span style="color:#34A853">l</span><span style="color:#EA4335">e</span>
-          </span>
-        </div>
+        <div class="gg-logo-row"><span class="gg-wordmark">Image Finder</span></div>
         <form id="skin-search-form" class="gg-search-form">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <input id="skin-search-input" class="gg-search-input" type="search" value="${escapeAttr(liveSearchQuery || 'world landmarks & photography')}" placeholder="Search Google Images">
+          <input id="skin-search-input" class="gg-search-input" type="search" value="${escapeAttr(liveSearchQuery || 'world landmarks & photography')}" placeholder="Search images">
         </form>
-        <div class="gg-tabs">
-          <span class="gg-tab">All</span>
-          <span class="gg-tab is-active">Images</span>
-          <span class="gg-tab">Shopping</span>
-          <span class="gg-tab">Videos</span>
-          <span class="gg-tab">News</span>
-        </div>
+        <div class="gg-tabs"><span class="gg-tab is-active">Images</span></div>
       </div>
     `;
     bindSkinSearchForm('google');
@@ -361,10 +274,10 @@ function renderSkinHeader(channelId) {
     <div class="wk-header">
       <div class="wk-left">
         <span aria-hidden="true">☰</span>
-        <span class="wk-wordmark">WIKIPEDIA</span>
+        <span class="wk-wordmark">Encyclopedia</span>
       </div>
       <form id="skin-search-form" class="wk-search-form">
-        <input id="skin-search-input" class="wk-search-input" type="search" value="${escapeAttr(liveSearchQuery)}" placeholder="Search Wikipedia">
+        <input id="skin-search-input" class="wk-search-input" type="search" value="${escapeAttr(liveSearchQuery)}" placeholder="Find a topic">
       </form>
     </div>
   `;
@@ -375,35 +288,10 @@ function renderSkinBody(channelId) {
   feedList.className = 'feed-list';
   feedTopBlock.innerHTML = '';
 
-  if (channelId === 'instagram') {
-    feedTopBlock.innerHTML = `
-      <div class="ig-profile-block">
-        <div class="ig-profile-stats">
-          <div class="ig-avatar-lg"><img src="./assets/wiki-2.jpg" alt="atlas.journal"></div>
-          <div class="ig-stat-cols">
-            <div><strong>${currentItems.length}</strong><span>posts</span></div>
-            <div><strong>142K</strong><span>followers</span></div>
-            <div><strong>310</strong><span>following</span></div>
-          </div>
-        </div>
-        <div class="ig-bio">
-          <strong>Atlas Journal</strong>
-          Visual dispatches · Cities, architecture &amp; light.
-        </div>
-        <div class="ig-profile-btns">
-          <button class="ig-btn-secondary" type="button">Following ⌄</button>
-          <button class="ig-btn-secondary" type="button">Message</button>
-        </div>
-      </div>
-    `;
-    feedEndText.textContent = 'You’re all caught up';
-  } else if (channelId === 'amazon') {
+  if (channelId === 'amazon') {
     feedList.className = 'amz-list';
-    feedTopBlock.innerHTML = `<div class="amz-results-note">${currentItems.length} results</div>`;
+    feedTopBlock.innerHTML = `<div class="amz-results-note"><strong>${escapeHtml(liveSearchQuery || "Featured products")}</strong><div>${currentItems.length} results · ${escapeHtml(searchSource || "Curated examples")}</div></div>`;
     feedEndText.textContent = 'End of featured results';
-  } else if (channelId === 'netflix') {
-    feedList.className = 'nf-list';
-    feedEndText.textContent = 'More titles coming soon';
   } else if (channelId === 'google') {
     const cols = Number(session.config.googleColumns) === 1 ? 1 : 2;
     feedList.className = `gg-list${cols === 1 ? ' is-single-col' : ''}`;
@@ -417,10 +305,10 @@ function renderSkinBody(channelId) {
           <span class="is-active">Article</span>
           <span>Talk</span>
         </div>
-        <p class="wk-lead">From Wikipedia, the free encyclopedia. Selected architectural, cultural, and natural sites recognized globally for historical and geographic significance.</p>
+        <p class="wk-lead">Explore selected topics and reference articles.</p>
       </div>
     `;
-    feedEndText.textContent = 'Wikipedia® is a registered trademark of the Wikimedia Foundation, Inc.';
+    feedEndText.textContent = 'End of reference articles';
   }
 
   const fragment = document.createDocumentFragment();
@@ -430,81 +318,12 @@ function renderSkinBody(channelId) {
     el.dataset.itemId = item.id;
     const editClass = inlineEditMode ? ' feed-card-edit-ring' : '';
 
-    if (channelId === 'instagram') {
-      el.className = `feed-card ig-post-card${editClass}`;
-      const imgSrc = item.customImage || item.image || './assets/wiki-2.jpg';
-      el.innerHTML = `
-        <div class="ig-post-header">
-          <div class="ig-post-user">
-            <img class="ig-post-avatar" src="./assets/wiki-2.jpg" alt="" aria-hidden="true">
-            <div>
-              <span class="ig-post-name">${escapeHtml(item.tag || 'atlas.journal')}</span>
-              <span class="ig-post-loc">${escapeHtml(item.subtitle || '')}</span>
-            </div>
-          </div>
-          <span aria-hidden="true">•••</span>
-        </div>
-        <img class="ig-post-photo" src="${escapeAttr(imgSrc)}" alt="${escapeAttr(item.title)}" loading="eager" decoding="async">
-        <div class="ig-post-actions" aria-hidden="true">
-          <div class="ig-action-left">
-            <svg viewBox="0 0 24 24"><path d="M12 20.5s-7-4.5-9-8.8C1.4 8.3 3.5 5 6.8 5c2 0 3.6 1 5.2 2.9C13.6 6 15.2 5 17.2 5c3.3 0 5.4 3.3 3.8 6.7-2 4.3-9 8.8-9 8.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-            <svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L4 20l1.2-4.2A8.5 8.5 0 1 1 21 11.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-            <svg viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-          </div>
-          <svg viewBox="0 0 24 24"><path d="M6.5 4h11v16l-5.5-4-5.5 4V4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-        </div>
-        <div class="ig-post-meta">
-          <div class="ig-likes">${escapeHtml(item.meta || '4,200 likes')}</div>
-          <div><strong>${escapeHtml(item.tag || 'atlas.journal')}</strong> ${escapeHtml(item.title)} — ${escapeHtml(item.caption || '')}</div>
-          <div class="ig-time">${escapeHtml(item.timeAgo || '3 hours ago')}</div>
-        </div>
-      `;
-    } else if (channelId === 'amazon') {
+    if (channelId === 'amazon') {
       el.className = `feed-card amz-card${editClass}`;
-      const imgSrc = item.customImage || item.image || './assets/amz-1.webp';
-      const priceNum = Number(item.price ?? 49.99);
-      const [whole, cents] = priceNum.toFixed(2).split('.');
-      const starCount = Math.round(item.rating ?? 4.5);
-      const stars = '★'.repeat(clamp(starCount, 1, 5)) + '☆'.repeat(clamp(5 - starCount, 0, 4));
-      el.innerHTML = `
-        <div class="amz-img-box">
-          <img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(item.title)}" loading="eager" decoding="async">
-        </div>
-        <div class="amz-info">
-          ${item.badge ? `<span class="amz-badge${item.badge.includes('Pick') ? ' is-pick' : ''}">${escapeHtml(item.badge)}</span>` : ''}
-          <h2 class="amz-title">${escapeHtml(item.title)}</h2>
-          <div class="amz-rating-row">
-            <span class="amz-stars">${stars}</span>
-            <span class="amz-reviews">${(item.reviews ?? 1240).toLocaleString()}</span>
-          </div>
-          ${item.boughtText ? `<div class="amz-bought">${escapeHtml(item.boughtText)}</div>` : ''}
-          <div class="amz-price-row">
-            <span class="amz-price"><span class="amz-price-sym">$</span><span class="amz-price-whole">${whole}</span><span class="amz-price-cents">${cents}</span></span>
-            ${item.listPrice ? `<span class="amz-list-price">$${Number(item.listPrice).toFixed(2)}</span>` : ''}
-          </div>
-          <div class="amz-prime">✓<span>prime</span></div>
-          <div class="amz-delivery">FREE delivery <strong>Tomorrow</strong></div>
-        </div>
-      `;
-    } else if (channelId === 'netflix') {
-      el.className = `feed-card nf-card${editClass}`;
-      const imgSrc = item.customImage || item.image || './assets/nflx-1.jpg';
-      el.innerHTML = `
-        <div class="nf-poster-wrap">
-          <img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(item.title)}" loading="eager" decoding="async">
-          <div class="nf-poster-grad"></div>
-          ${item.tag ? `<span class="nf-tag-pill">${escapeHtml(item.tag)}</span>` : ''}
-        </div>
-        <div class="nf-body">
-          <h2 class="nf-card-title">${escapeHtml(item.title)}</h2>
-          <div class="nf-meta">${escapeHtml(item.subtitle || '')} <span>· ${escapeHtml(item.meta || '')}</span></div>
-          <p class="nf-desc">${escapeHtml(item.caption || '')}</p>
-          <div class="nf-btn-row">
-            <button class="nf-play-btn" type="button">▶ Play</button>
-            <button class="nf-mylist-btn" type="button">+ My List</button>
-          </div>
-        </div>
-      `;
+      const imgSrc=item.customImage || item.image;
+      const price=typeof item.price==='number'&&Number.isFinite(item.price)?'$'+item.price.toFixed(2):'';
+      const rating=typeof item.rating==='number'&&Number.isFinite(item.rating)?item.rating.toFixed(1):'';
+      el.innerHTML=`<div class="amz-img-box">${imgSrc?`<img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(item.title)}" loading="eager" decoding="async">`:'<span>No photo</span>'}</div><div class="amz-info">${item.subtitle?`<div class="amz-bought">${escapeHtml(item.subtitle)}</div>`:''}<h2 class="amz-title">${escapeHtml(item.title)}</h2>${rating?`<div class="amz-rating-row"><span class="amz-stars">★ ${rating}</span>${typeof item.reviews==='number'?`<span class="amz-reviews">(${item.reviews.toLocaleString()})</span>`:''}</div>`:''}${price?`<div class="amz-price-row"><span class="amz-price">${price}</span></div>`:''}</div>`;
     } else if (channelId === 'google') {
       el.className = `feed-card gg-card${editClass}`;
       const imgSrc = item.customImage || item.image || './assets/wiki-2.jpg';
@@ -549,15 +368,19 @@ function bindSkinSearchForm(channelId) {
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    const query = input.value.trim();
+    if (session.status==='armed') return;
+    const requestId=++searchSerial;
+    const query=input.value.trim();
+    const pack=channelId==='amazon'?shoppingPacks.get(queryKey(query)):null;
+    if(pack){usePack(pack);return;}
     if (!query) {
       liveSearchItems = null;
-      liveSearchQuery = '';
-      renderChannel(channelId, true);
+      liveSearchQuery = ''; searchSource='';
+      session.updateConfig({targetItemId:getChannelItems(channelId,feedOverrides)[0]?.id});
+      renderChannel(channelId,true);
       return;
     }
 
-    liveSearchQuery = query;
     try {
       let fetched = null;
       if (channelId === 'amazon') {
@@ -569,25 +392,9 @@ function bindSkinSearchForm(channelId) {
             subtitle: p.brand || p.category,
             price: p.price,
             rating: p.rating,
-            reviews: 240 + idx * 91,
-            boughtText: '500+ bought in past month',
-            badge: idx === 0 ? 'Overall Pick' : '',
+            reviews: Array.isArray(p.reviews)?p.reviews.length:undefined,
             caption: p.description,
             image: p.thumbnail,
-          }));
-        }
-      } else if (channelId === 'netflix') {
-        const res = await fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(query)}`).then(r => r.json());
-        const withImg = res.filter(r => r.show?.image?.medium).slice(0, 40);
-        if (withImg.length) {
-          fetched = withImg.map((entry, idx) => ({
-            id: `live-nf-${entry.show.id ?? idx}`,
-            title: entry.show.name,
-            subtitle: `${(entry.show.premiered || '2023').slice(0, 4)} · ${entry.show.genres?.slice(0, 2).join(' · ') || 'Series'}`,
-            meta: `${entry.show.rating?.average ? `${Math.round(entry.show.rating.average * 10)}% Match` : '94% Match'}`,
-            tag: idx < 2 ? 'TOP 10' : 'SERIES',
-            caption: (entry.show.summary || '').replace(/<[^>]+>/g, '').slice(0, 165),
-            image: entry.show.image.medium,
           }));
         }
       } else if (channelId === 'google' || channelId === 'wikipedia') {
@@ -606,8 +413,10 @@ function bindSkinSearchForm(channelId) {
         }
       }
 
+      if(requestId!==searchSerial||channelId!==session.config.channel||session.status==='armed') return;
       if (fetched && fetched.length) {
-        liveSearchItems = fetched;
+        liveSearchQuery=query;searchSource=channelId==='amazon'?'Demo catalog':'Wikipedia results';
+        liveSearchItems = fetched.slice(0,50);
         session.updateConfig({ targetItemId: fetched[Math.min(6, fetched.length - 1)].id });
         renderChannel(channelId, true);
       } else {
@@ -1038,14 +847,14 @@ function openDetailDialog(item) {
     ? `<img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(item.title)}">`
     : '';
 
-  $('detail-save-btn').textContent = ch === 'amazon' ? 'Add to Cart' : ch === 'netflix' ? '+ My List' : 'Save';
+  $('detail-save-btn').textContent = ch === 'amazon' ? 'Save item' : 'Save';
   detailDialog.showModal();
 }
 
 $('detail-save-btn').addEventListener('click', () => {
   const ch = session.config.channel;
-  $('detail-save-btn').textContent = ch === 'amazon' ? 'Added to Cart ✓' : 'Saved ✓';
-  showGlobalToast(ch === 'amazon' ? 'Added to Cart' : 'Saved');
+  $('detail-save-btn').textContent = 'Saved ✓';
+  showGlobalToast('Saved');
 });
 
 /* ---------------- Discreet Setup Entry & Chrome ---------------- */
@@ -1085,8 +894,7 @@ function attachLongPress(el, onTrigger) {
 
 attachLongPress(urlPill, () => openSetupDialog());
 attachLongPress($('nav-bookmarks'), () => openSetupDialog());
-attachLongPress($('ig-profile-tab'), () => openSetupDialog());
-attachLongPress($('netflix-profile-tab'), () => openSetupDialog());
+
 
 // Safari Tabs Switcher
 $('nav-tabs').addEventListener('click', () => {
@@ -1178,6 +986,7 @@ window.addEventListener('keydown', event => {
   }
 
   if (setupDialog.open || detailDialog.open || tabsDialog.open) return;
+  if (event.altKey && event.code === 'KeyA' && !event.repeat && !momentumLocked) { event.preventDefault(); armPreparedRoutine(); return; }
 
   if (event.key === 'Escape' && session.status === 'armed') {
     session.disarm();
@@ -1261,7 +1070,6 @@ function syncSetupUI() {
 
   $('setup-channel').value = config.channel;
   $('setup-google-cols').closest('.field-row').hidden = config.channel !== 'google';
-  $('setup-shell-mode').closest('.field-row').hidden = config.channel !== 'netflix';
   $('disarm-btn').hidden = status === 'idle';
   $('setup-shell-mode').value = config.shellMode || 'auto';
   $('setup-google-cols').value = String(config.googleColumns || 2);
@@ -1388,12 +1196,37 @@ $('setup-remote-room').addEventListener('change', event => {
   connectRelayRoom();
 });
 
-$('arm-routine-btn').addEventListener('click', () => {
+function armPreparedRoutine() {
+  if (!packLoadComplete || session.status === 'armed' || !currentItems.some(item => item.id === session.config.targetItemId)) return false;
   motionSeenFaceDown = false;
   if (session.config.triggerType === 'motion-flip') attachMotionListener();
   session.arm();
   syncSetupUI();
-  setupDialog.close();
+  return true;
+}
+$('arm-routine-btn').addEventListener('click', () => {
+  if (armPreparedRoutine() || session.status === 'armed') setupDialog.close();
+});
+// Three short taps confined to the left address control. Long press still opens setup.
+let armTapTimes = [];
+let armDown = null;
+urlPill.addEventListener('pointerdown', event => {
+  if (event.target.closest('.safari-aa') && event.isPrimary && event.button === 0) {
+    armDown = { t: performance.now(), x: event.clientX, y: event.clientY };
+  } else { armDown = null; armTapTimes = []; }
+});
+urlPill.addEventListener('pointercancel', () => { armDown = null; armTapTimes = []; });
+urlPill.addEventListener('pointerup', event => {
+  const down = armDown; armDown = null;
+  if (!down || momentumLocked || setupDialog.open || detailDialog.open || tabsDialog.open || !event.target.closest('.safari-aa')) return;
+  const now = performance.now();
+  if (now - down.t > 300 || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 10) { armTapTimes = []; return; }
+  armTapTimes = armTapTimes.filter(t => now - t <= 1000);
+  armTapTimes.push(now);
+  if (armTapTimes.length === 3) {
+    armTapTimes = [];
+    if (armPreparedRoutine() && session.config.haptics) navigator.vibrate?.(15);
+  }
 });
 
 $('test-commit-btn').addEventListener('click', () => {
@@ -1435,7 +1268,8 @@ function renderSavedRoutines() {
       </div>
     `;
     row.querySelector('[data-action="load"]').addEventListener('click', () => {
-      liveSearchItems = null;
+      liveSearchItems = null; liveSearchQuery=''; searchSource='';
+      if(String(routine.config.targetItemId).startsWith('pack-')&&![...shoppingPacks.values()].some(p=>p.items.some(i=>i.id===routine.config.targetItemId))){showSetupToast('Import the routine collection first');return;}
       session.updateConfig(routine.config);
       saveConfig();
       renderChannel(session.config.channel, true);
@@ -1577,7 +1411,7 @@ $('add-custom-item-btn').addEventListener('click', () => {
     price: 49.99,
     rating: 4.8,
     reviews: 412,
-    tag: channelId === 'netflix' ? 'TOP 10' : 'atlas.journal',
+    tag: '',
     caption: '',
     image: fallbackImg,
   };
@@ -1822,7 +1656,7 @@ if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElemen
 
 function organizeSetup() {
   for (const selectId of ['setup-channel', 'remote-channel-select']) {
-    $(selectId).querySelector('option[value="instagram"]')?.remove();
+    [...$(selectId).options].filter(option => !CHANNELS.some(ch => ch.id === option.value)).forEach(option => option.remove());
   }
   const force = document.querySelector('.setup-panel[data-panel="force"]');
   const channelRow = $('setup-channel').closest('.field-row');
@@ -1847,6 +1681,7 @@ function organizeSetup() {
   advanced.className = 'routines-box';
   const advancedTitle = document.createElement('summary');
   advancedTitle.textContent = 'Advanced settings';
+  shellRow.hidden = true;
   advanced.append(advancedTitle, shellRow, feelRow, googleRow, toggles, $('test-commit-btn'), telemetry);
   channelGrid.remove();
   feelGrid.remove();
@@ -1860,12 +1695,18 @@ function organizeSetup() {
   presets.querySelector('h2')?.remove();
   routines.replaceWith(presets);
 
+  const collections=document.createElement('details');collections.className='routines-box';collections.innerHTML='<summary>Shopping collections</summary><p class="hint-text">Import 1–50 products you may store. Embedded images work offline.</p><label for="collection-file">Import JSON</label><input id="collection-file" type="file" accept=".json,application/json"><label for="collection-select">Saved collection</label><select id="collection-select"></select>';force.append(collections);
+  const updatePicker=()=>{$('collection-select').replaceChildren(new Option('Choose collection',''),...[...shoppingPacks.values()].map(p=>new Option(p.query+' ('+p.items.length+')',p.key)));};updatePicker();
+  $('collection-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>40*1024*1024)throw Error('Choose a file under 40 MB.');const p=await importPack(JSON.parse(await f.text()));usePack(p);updatePicker();showSetupToast('Collection saved on this device');}catch(error){showSetupToast(error?.message||'Import failed');}finally{e.target.value='';}});
+  $('collection-select').addEventListener('change',e=>{const p=shoppingPacks.get(e.target.value);if(p)usePack(p);});
   const hint = document.querySelector('.setup-panel[data-panel="triggers"] .hint-box');
-  hint.textContent = 'Open setup by long-pressing the address bar, bookmarks icon, or streaming feed header, or press Alt+M.';
+  hint.textContent = 'Hold the address bar or bookmarks icon to open setup. To quick-arm, tap the left side of the address bar three times. Keyboard: Alt+M for setup, Alt+A to arm.';
 }
 
 /* ---------------- Bootstrap ---------------- */
 
+await loadPacks();
+restorePack();
 organizeSetup();
 applyTheme();
 
@@ -1882,16 +1723,13 @@ if (isRemoteMode) {
   window.visualViewport?.addEventListener('resize', recalculateLayout);
   connectRelayRoom();
 
-  if (momentumToken) {
+  if (momentumToken && session.config.targetItemId === decodeMomentumPayload(momentumToken)?.targetItemId) {
     session.arm();
     syncSetupUI();
   }
 }
 
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {
-      // Ignore registration error
-    });
-  });
+  const register=()=>navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  if(document.readyState==='complete')register();else window.addEventListener('load',register,{once:true});
 }
