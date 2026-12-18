@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Web & Discovery Feed">
+  <title>Safari</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.mjs" type="module"></script>
+</head>
+<body>
+  <div id="app-shell" class="app-shell" data-channel="instagram" data-shell="native">
+    <!-- Dynamic Site / Native App Top Header -->
+    <header id="skin-header" class="skin-header">
+      <div id="skin-header-inner" class="skin-header-inner"></div>
+      <div id="edit-banner" class="edit-banner" hidden>
+        <span>Edit Mode — tap any card to customize</span>
+        <button id="exit-edit-btn" class="edit-banner-btn" type="button">Done</button>
+      </div>
+      <button id="corner-trigger-zone" class="corner-trigger-zone" type="button" aria-label="Edge zone" tabindex="-1"></button>
+    </header>
+
+    <!-- Kinetic Inertial Scroll Viewport -->
+    <main id="feed-viewport" class="feed-viewport" tabindex="0" aria-label="Feed">
+      <div id="feed-track" class="feed-track">
+        <div id="feed-top-block" class="feed-top-block"></div>
+        <div id="feed-list" class="feed-list"></div>
+        <footer id="feed-end" class="feed-end">
+          <p id="feed-end-text">End of results</p>
+          <button id="back-to-top-btn" class="back-top-btn" type="button">Back to top</button>
+        </footer>
+      </div>
+      <div id="scroll-thumb" class="scroll-thumb" aria-hidden="true"></div>
+    </main>
+
+    <!-- Dynamic Bottom Chrome: iOS Safari Bottom URL Bar OR Native App Tab Bar -->
+    <footer id="bottom-chrome" class="bottom-chrome">
+      <!-- iOS Safari Bottom Bar -->
+      <div id="safari-chrome" class="safari-chrome">
+        <div id="url-pill" class="safari-url-pill" role="button" tabindex="0" aria-label="Safari address bar">
+          <span class="safari-aa" aria-hidden="true">AA</span>
+          <span class="safari-domain-wrap">
+            <svg class="lock-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2h.5A1.5 1.5 0 0 1 13.5 8.5v5A1.5 1.5 0 0 1 12 15H4a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 4 7h.5Zm1.5 0h4V5a2 2 0 1 0-4 0v2Z" fill="currentColor"/>
+            </svg>
+            <span id="url-label" class="url-label">google.com</span>
+            <span id="peek-dot" class="peek-dot" aria-hidden="true" hidden></span>
+          </span>
+          <button id="refresh-btn" class="safari-reload-btn" type="button" aria-label="Reload page">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v3.75h-3.75" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+        <nav class="safari-toolbar" aria-label="Safari toolbar">
+          <button id="nav-back" class="bar-btn" type="button" aria-label="Back">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="nav-forward" class="bar-btn" type="button" aria-label="Forward">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="nav-share" class="bar-btn" type="button" aria-label="Share">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0-12l-4 4m4-4l4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="nav-bookmarks" class="bar-btn" type="button" aria-label="Bookmarks">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H12v15.5H6.5A2.5 2.5 0 0 0 4 22V6.5Zm16 0A2.5 2.5 0 0 0 17.5 4H12v15.5h5.5A2.5 2.5 0 0 1 20 22V6.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="nav-tabs" class="bar-btn" type="button" aria-label="Tabs">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="7" width="11" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h8A1.5 1.5 0 0 1 20 5.5v8A1.5 1.5 0 0 1 18.5 15H15" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            </svg>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Native iOS Instagram Tab Bar -->
+      <nav id="ig-tab-bar" class="native-tab-bar ig-tab-bar" aria-label="Instagram" hidden>
+        <button class="native-tab-btn" type="button" data-ig-tab="home" aria-label="Home">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="native-tab-btn" type="button" data-ig-tab="search" aria-label="Search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <button class="native-tab-btn" type="button" data-ig-tab="create" aria-label="Create">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        </button>
+        <button class="native-tab-btn" type="button" data-ig-tab="reels" aria-label="Reels">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M10 9.5l5 2.5-5 2.5v-5Z" fill="currentColor"/><path d="M3 8.5h18" stroke="currentColor" stroke-width="1.6"/></svg>
+        </button>
+        <button id="ig-profile-tab" class="native-tab-btn is-active" type="button" data-ig-tab="profile" aria-label="Profile">
+          <span class="ig-tab-avatar"><img src="./assets/wiki-2.jpg" alt="" aria-hidden="true"></span>
+        </button>
+      </nav>
+
+      <!-- Native iOS Netflix Tab Bar -->
+      <nav id="netflix-tab-bar" class="native-tab-bar netflix-tab-bar" aria-label="Netflix" hidden>
+        <button class="native-tab-btn is-active" type="button" data-nf-tab="home">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5Z" fill="currentColor"/></svg>
+          <span>Home</span>
+        </button>
+        <button class="native-tab-btn" type="button" data-nf-tab="newhot">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M10 9l5 3-5 3V9Z" fill="currentColor"/></svg>
+          <span>New &amp; Hot</span>
+        </button>
+        <button id="netflix-profile-tab" class="native-tab-btn" type="button" data-nf-tab="my">
+          <span class="nf-avatar-mini" aria-hidden="true">:)</span>
+          <span>My Netflix</span>
+        </button>
+      </nav>
+    </footer>
+  </div>
+
+  <!-- iOS Safari Tab Switcher Modal -->
+  <dialog id="tabs-dialog" class="tabs-dialog" closedby="any" aria-labelledby="tabs-title">
+    <div class="tabs-sheet">
+      <header class="tabs-header">
+        <h1 id="tabs-title">5 Open Tabs</h1>
+        <form method="dialog">
+          <button class="tabs-done-btn" type="submit">Done</button>
+        </form>
+      </header>
+      <div id="safari-tabs-grid" class="safari-tabs-grid"></div>
+    </div>
+  </dialog>
+
+  <!-- Spectator Remote Companion View (?remote=1 or ?remote=<room>) -->
+  <section id="remote-view" class="remote-view" hidden aria-label="Remote Companion">
+    <div class="remote-card">
+      <div class="remote-head">
+        <div>
+          <p class="remote-eyebrow">Inertia Companion</p>
+          <h1 class="remote-title">Watch &amp; Remote Control</h1>
+        </div>
+        <span id="remote-badge" class="status-pill">Ready</span>
+      </div>
+      <p id="remote-room-label" class="remote-room-label">Local BroadcastChannel</p>
+      <div class="remote-actions">
+        <button id="remote-commit-btn" class="remote-primary-btn" type="button">Commit Target Now</button>
+        <div class="remote-secondary-row">
+          <button id="remote-arm-btn" class="remote-btn" type="button">Arm</button>
+          <button id="remote-disarm-btn" class="remote-btn" type="button">Disarm</button>
+          <button id="remote-top-btn" class="remote-btn" type="button">Scroll Top</button>
+        </div>
+      </div>
+      <div class="remote-target-box">
+        <label for="remote-channel-select">App / Website</label>
+        <select id="remote-channel-select">
+          <option value="instagram">Instagram</option>
+          <option value="amazon">Amazon</option>
+          <option value="netflix">Netflix</option>
+          <option value="google">Google Images</option>
+          <option value="wikipedia">Wikipedia</option>
+        </select>
+        <label for="remote-target-select">Target Item</label>
+        <select id="remote-target-select"></select>
+      </div>
+      <a class="remote-exit-link" href="./">Return to App</a>
+    </div>
+  </section>
+
+  <!-- Realistic Item Detail Lightbox / Sheet -->
+  <dialog id="detail-dialog" class="detail-dialog" closedby="any" aria-labelledby="detail-title">
+    <div class="detail-sheet">
+      <div class="detail-topbar">
+        <span id="detail-tag" class="detail-tag">Featured</span>
+        <form method="dialog">
+          <button class="detail-close-btn" type="submit" aria-label="Close">✕</button>
+        </form>
+      </div>
+      <div id="detail-media" class="detail-media"></div>
+      <div class="detail-body">
+        <h1 id="detail-title" class="detail-title"></h1>
+        <p id="detail-subtitle" class="detail-subtitle"></p>
+        <p id="detail-meta" class="detail-meta"></p>
+        <p id="detail-caption" class="detail-caption"></p>
+        <div class="detail-cta-row">
+          <button id="detail-save-btn" class="detail-cta-btn" type="button">Save</button>
+          <form method="dialog">
+            <button class="detail-ghost-btn" type="submit">Back</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Hidden Performer Console -->
+  <dialog id="setup-dialog" class="setup-dialog" closedby="any" aria-labelledby="setup-title">
+    <div class="setup-sheet">
+      <header class="setup-header">
+        <div>
+          <p class="setup-eyebrow">Performer Console</p>
+          <h1 id="setup-title" class="setup-title">Inertia Setup</h1>
+        </div>
+        <div class="setup-header-actions">
+          <span id="setup-status-pill" class="status-pill" data-state="idle">IDLE</span>
+          <form method="dialog">
+            <button class="setup-close-btn" type="submit" aria-label="Close setup">Done</button>
+          </form>
+        </div>
+      </header>
+
+      <div class="setup-telemetry" aria-live="polite">
+        <div><span>Swipes</span><strong id="tel-swipes">0</strong></div>
+        <div><span>Scroll Y</span><strong id="tel-scroll">0 px</strong></div>
+        <div><span>Target Y</span><strong id="tel-target">0 px</strong></div>
+        <div><span>Last Trigger</span><strong id="tel-source">—</strong></div>
+      </div>
+
+      <div class="setup-tabs" role="tablist" aria-label="Setup sections">
+        <button class="setup-tab is-active" type="button" role="tab" aria-selected="true" data-panel="force">Force</button>
+        <button class="setup-tab" type="button" role="tab" aria-selected="false" data-panel="triggers">Triggers</button>
+        <button class="setup-tab" type="button" role="tab" aria-selected="false" data-panel="edit">Edit Mode</button>
+        <button class="setup-tab" type="button" role="tab" aria-selected="false" data-panel="momentum">Momentum</button>
+      </div>
+
+      <section class="setup-panel" data-panel="force">
+        <div class="field-grid">
+          <div class="field-row">
+            <label for="setup-channel">App / Website Skin</label>
+            <select id="setup-channel">
+              <option value="instagram">Instagram</option>
+              <option value="amazon">Amazon (amazon.com)</option>
+              <option value="netflix">Netflix</option>
+              <option value="google">Google Images</option>
+              <option value="wikipedia">Wikipedia</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="setup-shell-mode">Shell Disguise</label>
+            <select id="setup-shell-mode">
+              <option value="auto">Auto (App vs Safari)</option>
+              <option value="safari">iOS Safari Bottom Bar</option>
+              <option value="native">Native iOS App</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label for="setup-target-search">Force Target (stored by Item ID)</label>
+          <input id="setup-target-search" type="search" placeholder="Filter items by title or ID…">
+        </div>
+        <div id="target-picker-list" class="target-picker-list" role="listbox" aria-label="Select target item"></div>
+
+        <div class="field-grid">
+          <div class="field-row">
+            <label for="setup-feel">Scroll Feel</label>
+            <select id="setup-feel">
+              <option value="standard">Standard (iOS Natural)</option>
+              <option value="snappy">Snappy (Crisp)</option>
+              <option value="heavy">Heavy (Velvet Coast)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="setup-google-cols">Google Images Grid</label>
+            <select id="setup-google-cols">
+              <option value="2">2-Column (Authentic)</option>
+              <option value="1">1-Column (Single Card)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label for="setup-theme">Instagram Theme</label>
+          <select id="setup-theme">
+            <option value="auto">Auto (Match iPhone)</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </div>
+
+        <div class="toggle-grid">
+          <label class="toggle-item">
+            <input id="setup-peek-dot" type="checkbox">
+            <span>Subtle peek dot in URL bar</span>
+          </label>
+          <label class="toggle-item">
+            <input id="setup-haptics" type="checkbox" checked>
+            <span>Subtle tactile settle</span>
+          </label>
+        </div>
+
+        <div class="setup-primary-actions">
+          <button id="arm-routine-btn" class="primary-action-btn" type="button" autofocus>Arm &amp; Return</button>
+          <button id="test-commit-btn" class="secondary-action-btn" type="button">Test Commit</button>
+          <button id="disarm-btn" class="danger-action-btn" type="button">Disarm</button>
+        </div>
+
+        <div class="routines-box">
+          <h2>Saved Routines</h2>
+          <div class="routine-save-row">
+            <input id="routine-name-input" type="text" placeholder="Routine name (e.g. Amazon Watch)">
+            <button id="save-routine-btn" class="secondary-action-btn" type="button">Save</button>
+          </div>
+          <div id="saved-routines-list" class="saved-routines-list"></div>
+        </div>
+      </section>
+
+      <section class="setup-panel" data-panel="triggers" hidden>
+        <div class="field-row">
+          <label for="setup-trigger-type">Active Trigger</label>
+          <select id="setup-trigger-type">
+            <option value="swipe-count">Swipe Count (Spectator flicks)</option>
+            <option value="scroll-top">Scroll to Top</option>
+            <option value="motion-flip">Motion / Face-Down Flip</option>
+            <option value="corner-tap">Hidden Corner Tap (Top-Right)</option>
+            <option value="timed">Timed Fuse + Next Swipe</option>
+            <option value="remote">Remote / Apple Watch Command</option>
+          </select>
+        </div>
+
+        <div id="swipe-count-options" class="trigger-subbox">
+          <div class="field-row">
+            <label for="setup-swipe-count">Trigger on Swipe # <span id="swipe-count-readout">3</span></label>
+            <input id="setup-swipe-count" type="range" min="1" max="7" value="3">
+          </div>
+          <label class="toggle-item">
+            <input id="setup-direction-guard" type="checkbox" checked>
+            <span>Direction Guard (wait if flicking away from target)</span>
+          </label>
+        </div>
+
+        <div id="timed-options" class="trigger-subbox" hidden>
+          <div class="field-row">
+            <label for="setup-timed-delay">Arm Delay (seconds)</label>
+            <input id="setup-timed-delay" type="number" min="1" max="30" value="4">
+          </div>
+        </div>
+
+        <div id="motion-options" class="trigger-subbox" hidden>
+          <p class="hint-text">Turn the phone face-down (or tilt past 115°) and back up while armed to fire <code>commitTarget()</code>.</p>
+          <button id="enable-motion-btn" class="secondary-action-btn" type="button">Enable Motion Sensor</button>
+          <span id="motion-status-text" class="hint-text"></span>
+        </div>
+
+        <div id="remote-options" class="trigger-subbox" hidden>
+          <p class="hint-text">Open the Companion Controller on an Apple Watch browser, another tab, or another phone via an optional relay room.</p>
+          <div class="field-row">
+            <label for="setup-remote-room">Optional Live Relay Topic (leave blank for local tab BroadcastChannel)</label>
+            <input id="setup-remote-room" type="text" placeholder="e.g. stage-watch-42">
+          </div>
+          <div class="remote-link-row">
+            <button id="open-remote-btn" class="secondary-action-btn" type="button">Open Watch / Remote Tab</button>
+            <button id="copy-remote-link-btn" class="secondary-action-btn" type="button">Copy Remote URL</button>
+          </div>
+        </div>
+
+        <div class="hint-box">
+          <strong>Setup Access:</strong> Long-press the bottom Safari URL pill, Bookmarks icon, Instagram username/profile tab, or Netflix <code>N</code>/My Netflix tab — or press <code>Option+M</code> / <code>Alt+M</code>.
+        </div>
+      </section>
+
+      <section class="setup-panel" data-panel="edit" hidden>
+        <div class="edit-header-actions">
+          <button id="toggle-inline-edit-btn" class="primary-action-btn" type="button">Enable Tap-to-Edit</button>
+          <button id="reset-feed-edits-btn" class="danger-action-btn" type="button">Reset Edits</button>
+        </div>
+
+        <form id="item-editor-form" class="editor-form">
+          <h2>Edit Selected Target (<span id="editor-item-id">ig-10</span>)</h2>
+          <div class="field-row">
+            <label for="edit-title">Title / Name / Headline</label>
+            <input id="edit-title" type="text" required>
+          </div>
+          <div class="field-grid">
+            <div class="field-row">
+              <label for="edit-subtitle">Subtitle / Brand / Location</label>
+              <input id="edit-subtitle" type="text">
+            </div>
+            <div class="field-row">
+              <label for="edit-meta">Price / Meta / Likes</label>
+              <input id="edit-meta" type="text">
+            </div>
+          </div>
+          <div class="field-row">
+            <label for="edit-caption">Description / Caption</label>
+            <textarea id="edit-caption" rows="2"></textarea>
+          </div>
+          <div class="field-row">
+            <label for="edit-image-file">Custom Photo (stored offline)</label>
+            <input id="edit-image-file" type="file" accept="image/*">
+          </div>
+          <div class="editor-btn-row">
+            <button class="primary-action-btn" type="submit">Save Changes</button>
+            <button id="clear-custom-image-btn" class="secondary-action-btn" type="button">Reset Photo</button>
+          </div>
+        </form>
+
+        <div class="add-item-box">
+          <h2>Add Custom Item to Active Skin</h2>
+          <div class="field-row">
+            <label for="add-item-title">New Item Title</label>
+            <input id="add-item-title" type="text" placeholder="e.g. Vintage Seiko Chronograph">
+          </div>
+          <div class="field-row">
+            <label for="add-item-subtitle">Subtitle / Price / Location</label>
+            <input id="add-item-subtitle" type="text" placeholder="Optional details">
+          </div>
+          <button id="add-custom-item-btn" class="secondary-action-btn" type="button">Add &amp; Target</button>
+        </div>
+      </section>
+
+      <section class="setup-panel" data-panel="momentum" hidden>
+        <p class="hint-text">
+          <strong>Momentum Mode</strong> packages your chosen skin, force target ID, and trigger into a standalone link for a spectator’s phone. It launches already armed, with Setup locked behind a 4-tap gesture on the URL pill / app header.
+        </p>
+        <div class="field-row">
+          <label for="momentum-url-output">Generated Momentum URL</label>
+          <textarea id="momentum-url-output" rows="3" readonly></textarea>
+        </div>
+        <div class="editor-btn-row">
+          <button id="generate-momentum-btn" class="primary-action-btn" type="button">Generate Link</button>
+          <button id="copy-momentum-btn" class="secondary-action-btn" type="button">Copy Link</button>
+          <button id="share-momentum-btn" class="secondary-action-btn" type="button">Share…</button>
+        </div>
+      </section>
+
+      <p id="setup-toast" class="setup-toast" role="status" aria-live="polite"></p>
+    </div>
+  </dialog>
+
+  <div id="global-toast" class="global-toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
