@@ -1,10 +1,9 @@
 # Inertia PWA
 
-An offline-capable progressive web app implementing **Inertia** across realistic iPhone app and iOS Safari skins.
+An offline-capable progressive web app for kinetic-scroll magic routines, with mobile browsing experiences and a performer-only setup console.
 
 ## Skins & Shell Modes
 
-- **Instagram** (Native iOS App or Safari) — Profile & full-bleed photo feed with real photography.
 - **Amazon** (`amazon.com` in iOS Safari) — Product search listings with real product photography, Prime badges, ratings, and live search when online.
 - **Netflix** (Native iOS App or Safari) — Dark browse feed with real series posters and live search when online.
 - **Google Images** (`google.com` in iOS Safari) — 2-column image search grid (or 1-column toggle) with live Wikipedia/Wikimedia image search when online.
@@ -16,11 +15,17 @@ In **iOS Safari** mode, the floating bottom URL pill and 5-icon Safari toolbar c
 
 1. Open **Inertia Setup** discreetly:
    - In **iOS Safari** mode: long-press (`~0.8s`) the bottom URL pill or Bookmarks icon.
-   - In **Instagram** mode: long-press `atlas.journal` at the top or the bottom-right Profile icon.
    - In **Netflix** mode: long-press `N Browse` at the top or **My Netflix** at the bottom-right.
    - On desktop/keyboard: press **Option+M** (`Alt+M`).
-2. Select the **App / Website Skin**, **Shell Disguise** (`Auto`, `iOS Safari Bottom Bar`, or `Native iOS App`), and **Force Target** (stored by Item ID and dynamically resolved from rendered layout).
-3. Choose a **Trigger** (`Swipe Count`, `Scroll to Top`, `Motion / Face-Down Flip`, `Hidden Corner Tap`, `Timed Fuse`, or `Remote / Watch Command`), tap **Arm & Return**, and hand the phone face-up to the spectator.
+2. Select the **Feed** and searchable **Target**. The selected item is stored by ID and resolved from the current layout.
+3. Use the **Triggers** tab to select a trigger. Tap **Arm & Return** when ready.
+4. Expand **Saved routines** to manage presets or **Advanced settings** for scroll feel, diagnostics, test force and mode-specific options.
+
+## Feed lengths
+
+The bundled offline catalog has 18 shopping items, 18 streaming titles, 18 image results, and 16 encyclopedia entries. Online search can request up to 60 products, 40 streaming results, or 50 encyclopedia/image results (availability and image coverage vary).
+
+Instagram is retired from active mode selection; earlier routine data is retained, and existing devices using that mode fall back to the shopping feed.
 
 ## Run Locally
 
