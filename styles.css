@@ -1557,59 +1557,9 @@ dialog::backdrop {
 .gg-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .gg-list.is-single-col { grid-template-columns: minmax(0, 1fr); }
 .gg-card, .wk-search-form { min-width: 0; }
-/* Refined mobile browsing screens. Keep the force viewport and browser chrome unchanged. */
-.amz-header{background:#202a38;color:#fff;}
-.amz-top-row{display:flex;flex-wrap:wrap;gap:8px;padding:9px 12px 12px;}
-.amz-logo{font-size:1.28rem;font-weight:730;letter-spacing:-.025em;line-height:1.2;}
-.amz-header-caption{margin-left:auto;font-size:.76rem;color:#e2e7ed;}
-.amz-search-form{flex:0 0 100%;width:100%;height:42px;border-radius:7px;}
-.amz-search-input{font-size:16px;color:#1b1e23;}
-.amz-search-btn{height:42px;width:46px;background:#dfad5d;color:#202a38;}
-.amz-results-note{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;background:#fff;line-height:1.35;color:#505761;}
-.amz-results-note strong{display:block;color:#1b1e23;font-size:.94rem;overflow-wrap:anywhere;}
-.amz-results-note small{font-size:.72rem;display:block;}
-.amz-sort{min-width:0;max-width:44%;font-size:.78rem;padding:7px 6px;border:1px solid #cbd2d9;border-radius:5px;background:#f8f9fb;color:#243140;}
-.amz-list{padding:5px 8px 8px;gap:6px;background:#f1f2f3;}
-.amz-card{grid-template-columns:minmax(0,39%) minmax(0,1fr);border-radius:5px;border:1px solid #dfe2e6;min-height:170px;}
-.amz-img-box{background:#f6f6f7;padding:7px;min-width:0;}
-.amz-img-box img{width:100%;height:152px;object-fit:contain;}
-.amz-img-box span{font-size:.8rem;color:#68717a;}
-.amz-info{padding:10px 9px;gap:4px;justify-content:center;}
-.amz-bought{font-size:.76rem;color:#5d6570;font-weight:600;}
-.amz-title{font-size:.94rem;line-height:1.28;font-weight:500;color:#181b20;}
-.amz-stars{letter-spacing:.015em;color:#b87517;font-size:.93rem;white-space:nowrap;}
-.amz-rating-value{color:#3e4853;font-size:.74rem;}
-.amz-reviews{color:#525d69;}
-.amz-price{font-size:1.32rem;color:#191e24;font-weight:650;}
-.amz-price-sym,.amz-price-cents{font-size:.75rem;line-height:1.45;}
-.amz-price-whole{font-size:1.32rem;}
-.gg-header{padding:12px 12px 0;}
-.gg-logo-row{justify-content:center;padding-bottom:10px;}
-.gg-wordmark{font-size:1.45rem;font-weight:650;color:#343e55;letter-spacing:-.035em;}
-.gg-search-form{min-height:43px;box-shadow:none;border:1px solid #d5d9e2;}
-.gg-search-input,.wk-search-input{font-size:16px;}
-.gg-tabs{gap:18px;align-items:center;margin-top:7px;}
-.gg-tab{background:none;border:0;border-bottom:2px solid transparent;font:inherit;color:#626b78;padding:9px 2px;cursor:pointer;}
-.gg-tab.is-active{color:#394877;border-color:#394877;}
-.gg-list{padding:10px 9px 0;gap:12px 8px;align-items:start;}
-.gg-thumb{border-radius:8px;aspect-ratio:4/3;}
-.gg-title{font-size:.84rem;font-weight:550;line-height:1.3;margin-top:6px;color:#252d36;}
-.gg-source{font-size:.75rem;margin-top:3px;color:#616c7a;}
-.wk-header{padding:10px 14px;gap:10px;flex-wrap:wrap;}
-.wk-left{width:100%;}
-.wk-wordmark{font-family:Georgia,serif;font-size:1.38rem;font-weight:500;letter-spacing:-.02em;color:#253342;}
-.wk-search-form{min-width:0;max-width:none;width:100%;flex:1 1 100%;padding:7px 10px;min-height:36px;background:#f7f8fa;border:1px solid #c7ccd3;}
-.wk-article-head{padding:15px 17px 12px;}
-.wk-article-title{font-size:1.8rem;line-height:1.15;padding-bottom:10px;}
-.wk-article-tabs{font-size:.8rem;padding:7px 0 0;}
-.wk-lead{font-size:.96rem;line-height:1.6;color:#343b44;}
-.wk-list{padding:0 17px;}
-.wk-section{padding:15px 0 18px;}
-.wk-sec-heading{font-size:1.37rem;line-height:1.2;color:#283647;margin:0 0 9px;}
-.wk-para{font-size:1rem;line-height:1.63;margin:0 0 12px;}
-.wk-thumb-box{margin:0 0 3px;padding:5px;background:#f6f7f9;border:1px solid #c9cfd6;}
-.wk-thumb-box img{aspect-ratio:16/10;object-fit:cover;}
-.wk-thumb-cap{font-size:.8rem;line-height:1.35;padding:6px 4px 3px;color:#515c68;}
+
+/* Preserve the narrow-screen fix and collection controls. */
+.amz-search-input,.gg-search-input,.wk-search-input{font-size:16px;}
 .safari-aa{touch-action:manipulation;min-width:30px;}
 #collection-file,#collection-select,#collection-json{display:block;max-width:100%;width:100%;margin:8px 0 12px;font-size:14px;}
-@media(max-width:350px){.amz-card{grid-template-columns:minmax(0,36%) minmax(0,1fr);}.amz-info{padding:8px 7px;}.amz-stars{font-size:.8rem;}.wk-list{padding:0 13px;}}
+@media(max-width:350px){.amz-top-row{gap:6px;padding-inline:8px;}.amz-logo{font-size:1rem;}.amz-search-btn{width:36px;}.wk-header{gap:6px;padding-inline:10px;}.wk-wordmark{font-size:1rem;}}
