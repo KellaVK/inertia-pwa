@@ -1,5 +1,5 @@
 import {
-  CHANNELS,
+  CHANNELS as ALL_CHANNELS,
   getChannelItems,
   readFeedOverrides,
   writeFeedOverrides,
@@ -17,6 +17,8 @@ import {
   sampleTrajectory,
 } from './inertia-engine.mjs';
 
+// Retain the retired feed data for backwards compatibility, but do not offer it as a routine.
+const CHANNELS = ALL_CHANNELS.filter(channel => channel.id !== 'instagram');
 const CONFIG_KEY = 'inertia-config-v2';
 const ROUTINES_KEY = 'inertia-routines-v2';
 
@@ -24,7 +26,9 @@ const $ = id => document.getElementById(id);
 
 const urlParams = new URLSearchParams(window.location.search);
 const isRemoteMode = urlParams.has('remote');
-const momentumToken = urlParams.get('m');
+const rawMomentumToken = urlParams.get('m');
+const momentumToken = rawMomentumToken && decodeMomentumPayload(rawMomentumToken)?.channel !== 'instagram'
+  ? rawMomentumToken : null;
 
 const session = new InertiaSession(loadInitialConfig());
 let feedOverrides = readFeedOverrides();
@@ -108,10 +112,15 @@ function loadInitialConfig() {
   if (momentumToken) {
     const decoded = decodeMomentumPayload(momentumToken);
     if (decoded && typeof decoded === 'object') {
-      return { ...DEFAULT_CONFIG, ...saved, ...decoded };
+      return normalizeChannelConfig({ ...DEFAULT_CONFIG, ...saved, ...decoded });
     }
   }
-  return { ...DEFAULT_CONFIG, ...saved };
+  return normalizeChannelConfig({ ...DEFAULT_CONFIG, ...saved });
+}
+
+function normalizeChannelConfig(config) {
+  if (CHANNELS.some(channel => channel.id === config.channel)) return config;
+  return { ...config, channel: 'amazon', targetItemId: 'amz-13', shellMode: 'auto' };
 }
 
 function saveConfig() {
@@ -1251,6 +1260,9 @@ function syncSetupUI() {
   peekDot.dataset.armed = String(status === 'armed');
 
   $('setup-channel').value = config.channel;
+  $('setup-google-cols').closest('.field-row').hidden = config.channel !== 'google';
+  $('setup-shell-mode').closest('.field-row').hidden = config.channel !== 'netflix';
+  $('disarm-btn').hidden = status === 'idle';
   $('setup-shell-mode').value = config.shellMode || 'auto';
   $('setup-google-cols').value = String(config.googleColumns || 2);
   $('setup-feel').value = config.scrollFeel;
@@ -1306,7 +1318,7 @@ function renderTargetPicker() {
       <img class="target-thumb" src="${escapeAttr(thumb)}" alt="" aria-hidden="true">
       <span class="target-option-text">
         <span class="target-option-title">${escapeHtml(item.title)}</span>
-        <span class="target-option-id">${escapeHtml(item.id)} · ${escapeHtml(item.subtitle || '')}</span>
+        <span class="target-option-id">${escapeHtml(item.subtitle || '')}</span>
       </span>
     `;
     btn.addEventListener('click', () => {
@@ -1402,13 +1414,14 @@ $('disarm-btn').addEventListener('click', () => {
 
 function renderSavedRoutines() {
   const container = $('saved-routines-list');
-  if (!savedRoutines.length) {
+  const activeRoutines = savedRoutines.filter(routine => CHANNELS.some(channel => channel.id === routine.config.channel));
+  if (!activeRoutines.length) {
     container.innerHTML = '<p class="hint-text">No saved routines yet.</p>';
     return;
   }
 
   const frag = document.createDocumentFragment();
-  for (const routine of savedRoutines) {
+  for (const routine of activeRoutines) {
     const row = document.createElement('div');
     row.className = 'routine-chip';
     row.innerHTML = `
@@ -1688,10 +1701,11 @@ function handleRemoteCommand(msg) {
     if (session.status !== 'armed') session.arm();
     triggerCommit('remote', velocity);
   } else if (msg.type === 'set-target') {
+    if (msg.channel && !CHANNELS.some(channel => channel.id === msg.channel)) return;
     if (msg.channel && msg.channel !== session.config.channel) {
       renderChannel(msg.channel, true);
     }
-    if (msg.targetItemId) {
+    if (msg.targetItemId && currentItems.some(item => item.id === msg.targetItemId)) {
       session.updateConfig({ targetItemId: msg.targetItemId });
       saveConfig();
       syncSetupUI();
@@ -1804,8 +1818,55 @@ if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElemen
   }
 }
 
+/* ---------------- Simplified setup ---------------- */
+
+function organizeSetup() {
+  for (const selectId of ['setup-channel', 'remote-channel-select']) {
+    $(selectId).querySelector('option[value="instagram"]')?.remove();
+  }
+  const force = document.querySelector('.setup-panel[data-panel="force"]');
+  const channelRow = $('setup-channel').closest('.field-row');
+  const channelGrid = channelRow.parentElement;
+  const shellRow = $('setup-shell-mode').closest('.field-row');
+  const feelRow = $('setup-feel').closest('.field-row');
+  const googleRow = $('setup-google-cols').closest('.field-row');
+  const feelGrid = feelRow.parentElement;
+  const toggles = force.querySelector('.toggle-grid');
+  const telemetry = document.querySelector('.setup-telemetry');
+  const routines = force.querySelector('.routines-box');
+  const themeRow = $('setup-theme').closest('.field-row');
+  themeRow.hidden = true;
+  channelRow.querySelector('label').textContent = 'Feed';
+  force.querySelector('label[for="setup-target-search"]').textContent = 'Target';
+  $('setup-target-search').placeholder = 'Find a target…';
+  $('test-commit-btn').textContent = 'Test force';
+  document.querySelector('.setup-eyebrow').hidden = true;
+  channelGrid.before(channelRow);
+
+  const advanced = document.createElement('details');
+  advanced.className = 'routines-box';
+  const advancedTitle = document.createElement('summary');
+  advancedTitle.textContent = 'Advanced settings';
+  advanced.append(advancedTitle, shellRow, feelRow, googleRow, toggles, $('test-commit-btn'), telemetry);
+  channelGrid.remove();
+  feelGrid.remove();
+  force.append(advanced);
+
+  const presets = document.createElement('details');
+  presets.className = 'routines-box';
+  const presetsTitle = document.createElement('summary');
+  presetsTitle.textContent = 'Saved routines';
+  presets.append(presetsTitle, ...routines.children);
+  presets.querySelector('h2')?.remove();
+  routines.replaceWith(presets);
+
+  const hint = document.querySelector('.setup-panel[data-panel="triggers"] .hint-box');
+  hint.textContent = 'Open setup by long-pressing the address bar, bookmarks icon, or streaming feed header, or press Alt+M.';
+}
+
 /* ---------------- Bootstrap ---------------- */
 
+organizeSetup();
 applyTheme();
 
 if (isRemoteMode) {
