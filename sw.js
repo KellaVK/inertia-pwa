@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'inertia-pwa-';
-const CACHE = `${CACHE_PREFIX}v7`;
+const CACHE = `${CACHE_PREFIX}v8`;
 const BASE = self.registration.scope;
 const CORE_ASSETS = [
   './',
@@ -25,7 +25,7 @@ const SHELL = new URL('index.html', BASE).href;
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(ALL_ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE).then(cache => cache.addAll(ALL_ASSETS.map(url => new Request(url, { cache: "reload" })))).then(() => self.skipWaiting())
   );
 });
 
@@ -55,7 +55,7 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const networkResponse = await fetch(request);
+      const networkResponse = await fetch(request, { cache: "no-cache" });
       if (networkResponse && networkResponse.ok) {
         cache.put(cacheKey, networkResponse.clone());
       }
