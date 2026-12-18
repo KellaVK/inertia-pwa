@@ -3,7 +3,7 @@ import {
   getChannelItems,
   readFeedOverrides,
   writeFeedOverrides,
-} from './feeds.mjs';
+} from './feeds.mjs?v=9';
 import {
   DEFAULT_CONFIG,
   InertiaSession,
