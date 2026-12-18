@@ -399,7 +399,7 @@ function renderSkinBody(channelId) {
     feedEndText.textContent = 'You’re all caught up';
   } else if (channelId === 'amazon') {
     feedList.className = 'amz-list';
-    feedTopBlock.innerHTML = `<div class="amz-results-note">1–${currentItems.length} of over 1,000 results</div>`;
+    feedTopBlock.innerHTML = `<div class="amz-results-note">${currentItems.length} results</div>`;
     feedEndText.textContent = 'End of featured results';
   } else if (channelId === 'netflix') {
     feedList.className = 'nf-list';
@@ -561,7 +561,7 @@ function bindSkinSearchForm(channelId) {
     try {
       let fetched = null;
       if (channelId === 'amazon') {
-        const res = await fetch(`https://dummyjson.com/products/search?q=${encodeURIComponent(query)}&limit=18`).then(r => r.json());
+        const res = await fetch(`https://dummyjson.com/products/search?q=${encodeURIComponent(query)}&limit=60`).then(r => r.json());
         if (res.products?.length) {
           fetched = res.products.map((p, idx) => ({
             id: `live-amz-${p.id ?? idx}`,
@@ -578,7 +578,7 @@ function bindSkinSearchForm(channelId) {
         }
       } else if (channelId === 'netflix') {
         const res = await fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(query)}`).then(r => r.json());
-        const withImg = res.filter(r => r.show?.image?.medium).slice(0, 16);
+        const withImg = res.filter(r => r.show?.image?.medium).slice(0, 40);
         if (withImg.length) {
           fetched = withImg.map((entry, idx) => ({
             id: `live-nf-${entry.show.id ?? idx}`,
@@ -592,7 +592,7 @@ function bindSkinSearchForm(channelId) {
         }
       } else if (channelId === 'google' || channelId === 'wikipedia') {
         const res = await fetch(
-          `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=18&prop=pageimages|extracts&exintro=1&explaintext=1&exsentences=2&pithumbsize=480&format=json&origin=*`
+          `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=50&prop=pageimages|extracts&exintro=1&explaintext=1&exsentences=2&pithumbsize=480&format=json&origin=*`
         ).then(r => r.json());
         const pages = Object.values(res?.query?.pages || {}).filter(p => p.thumbnail?.source);
         if (pages.length) {
