@@ -318,7 +318,7 @@ function renderSkinBody(channelId) {
   feedTopBlock.innerHTML = '';
   if (channelId === 'amazon') {
     feedList.className = 'amz-list';
-    feedTopBlock.innerHTML = `<div class="amz-results-note">${currentItems.length} results${searchSource?` · ${escapeHtml(searchSource)}`:""}</div>`;
+    feedTopBlock.innerHTML = `<div class="amz-results-note">${searchSource ? `${currentItems.length} results · ${escapeHtml(searchSource)}` : `1–${currentItems.length} of over 1,000 results`}</div>`;
     feedEndText.textContent = 'End of featured results';
   } else if (channelId === 'google') {
     const cols = Number(session.config.googleColumns) === 1 ? 1 : 2;
@@ -890,14 +890,14 @@ function openDetailDialog(item) {
     ? `<img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(item.title)}">`
     : '';
 
-  $('detail-save-btn').textContent = ch === 'amazon' ? 'Save item' : 'Save';
+  $('detail-save-btn').textContent = ch === 'amazon' ? 'Add to Cart' : 'Save';
   detailDialog.showModal();
 }
 
 $('detail-save-btn').addEventListener('click', () => {
   const ch = session.config.channel;
-  $('detail-save-btn').textContent = 'Saved ✓';
-  showGlobalToast('Saved');
+  $('detail-save-btn').textContent = ch === 'amazon' ? 'Added to Cart ✓' : 'Saved ✓';
+  showGlobalToast(ch === 'amazon' ? 'Added to Cart' : 'Saved');
 });
 
 /* ---------------- Discreet Setup Entry & Chrome ---------------- */
