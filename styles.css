@@ -1977,3 +1977,20 @@ dialog::backdrop {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Responsive containment: prevent intrinsic content width from widening the app grid. */
+.app-shell {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.app-shell > *, .feed-track, .skin-header-inner { min-width: 0; }
+.amz-search-form, .amz-info, .amz-img-box { min-width: 0; }
+.amz-search-btn, .amz-cart { flex-shrink: 0; }
+.amz-card { grid-template-columns: minmax(0, 35%) minmax(0, 1fr); }
+.amz-img-box img { max-width: 100%; }
+.amz-title { overflow-wrap: anywhere; }
+.amz-price-row, .amz-rating-row { flex-wrap: wrap; }
+.gg-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gg-list.is-single-col { grid-template-columns: minmax(0, 1fr); }
+.gg-card, .wk-search-form { min-width: 0; }
